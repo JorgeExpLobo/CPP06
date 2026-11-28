@@ -1,5 +1,5 @@
 #pragma once
-#include <cstdint>
+#include <stdint.h> // <cstdint> is C++11-only; <stdint.h> provides uintptr_t in C++98
 #include "Data.hpp"
 
 class Serializer {

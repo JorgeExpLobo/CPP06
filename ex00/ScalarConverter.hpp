@@ -4,7 +4,8 @@
 #include <iomanip>
 #include <climits>
 #include <cstdlib>
-#include <cctype> 
+#include <cctype>
+#include <limits>
 
 class ScalarConverter {
 
@@ -16,4 +17,4 @@ class ScalarConverter {
 	
 	public:
 		static void convert(const std::string& string);
-};
+};

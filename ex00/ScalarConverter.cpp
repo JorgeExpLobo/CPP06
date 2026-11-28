@@ -11,6 +11,7 @@ ScalarConverter& ScalarConverter::operator=(const ScalarConverter&) { return *th
 
 bool isPseudoLiteral(const std::string& s) {
 	return (s == "nan" || s == "nanf" ||
+		s == "inf" || s == "inff" ||
 		s == "+inf" || s == "+inff" ||
 		s == "-inf" || s == "-inff");
 }
@@ -22,7 +23,7 @@ void printPseudoLiteral(const std::string &s) {
 		std::cout << "float: nanf\n";
 		std::cout << "double: nan\n";
 	}
-	else if (s[0] == '+') {
+	else if (s[0] != '-') {
 		std::cout << "float: +inff\n";
 		std::cout << "double: +inf\n";
 	}
@@ -33,13 +34,13 @@ void printPseudoLiteral(const std::string &s) {
 	return;
 }
 
+// Accepts 'c' (quoted) and c (a single non-digit character, e.g. ./convert a)
 bool isCharLiteral(const std::string& s) {
-	if (s.length() == 3) {
-		if (s[0] == '\'' && s[2] == '\'')
-			return true;
-		else return false; 
-	}
-	else return false;
+	if (s.length() == 3 && s[0] == '\'' && s[2] == '\'')
+		return true;
+	if (s.length() == 1 && !std::isdigit(static_cast<unsigned char>(s[0])))
+		return true;
+	return false;
 }
 
 void printChar(double value) {
@@ -117,10 +118,20 @@ bool isDouble(const std::string& s)
 	return true;
 }
 
+// Whole numbers keep the ".0" suffix (42.0); other values are printed with
+// enough significant digits so that 4.25 is not rounded to 4.2.
+static bool isWhole(double value) {
+	return (value == std::floor(value) && std::fabs(value) < 1e15);
+}
+
 void printDouble(double value) {
 	std::cout << "double: ";
-	std::cout << std::fixed << std::setprecision(1)
-			  << value << "\n";
+	if (isWhole(value))
+		std::cout << std::fixed << std::setprecision(1) << value;
+	else
+		std::cout << std::setprecision(std::numeric_limits<double>::digits10) << value;
+	std::cout.unsetf(std::ios::floatfield);
+	std::cout << "\n";
 }
 
 bool isFloat(const std::string& s)
@@ -135,8 +146,18 @@ bool isFloat(const std::string& s)
 
 void printFloat(double value) {
 	std::cout << "float: ";
-	std::cout << std::fixed << std::setprecision(1)
-			  << static_cast<float>(value) << "f\n";
+	float f = static_cast<float>(value);
+	// The double fits in a double but not in a float: the conversion overflows.
+	if (std::isinf(f) && !std::isinf(value)) {
+		std::cout << "impossible\n";
+		return;
+	}
+	if (isWhole(f))
+		std::cout << std::fixed << std::setprecision(1) << f;
+	else
+		std::cout << std::setprecision(std::numeric_limits<float>::digits10) << f;
+	std::cout.unsetf(std::ios::floatfield);
+	std::cout << "f\n";
 }
 
 void ScalarConverter::convert(const std::string& string) {
@@ -148,7 +169,7 @@ void ScalarConverter::convert(const std::string& string) {
 	}
 
 	if (isCharLiteral(string))
-		value = static_cast<double>(string[1]);
+		value = static_cast<double>(string.length() == 3 ? string[1] : string[0]);
 
 	else if (isInt(string))
 		value = std::strtod(string.c_str(), NULL);
@@ -171,4 +192,4 @@ void ScalarConverter::convert(const std::string& string) {
 	printInt(value);
 	printFloat(value);
 	printDouble(value);
-}
+}
